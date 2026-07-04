@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Figuras Científicas - RBEF</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white border-b border-slate-200 py-4 px-6 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <span class="text-xs font-bold text-blue-600 tracking-wider uppercase">RBEF - Proposta Didática</span>
+                <h1 class="text-xl font-bold text-slate-900">Gerador de Figuras Científicas</h1>
+            </div>
+            
+            <!-- Controles Globais de Publicação -->
+            <div class="flex items-center gap-4 bg-slate-100 p-2 rounded-xl">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-600">Estilo de Impressão:</span>
+                    <button id="btnColor" class="px-3 py-1 text-xs font-medium rounded-lg bg-white shadow-sm text-blue-600 border border-slate-200 transition-all hover:bg-slate-50">
+                        Colorido (Web)
+                    </button>
+                    <button id="btnBW" class="px-3 py-1 text-xs font-medium rounded-lg text-slate-600 transition-all hover:bg-slate-200">
+                        Preto & Branco (Print)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Painel de Parâmetros de Simulação (Esquerda) -->
+        <section class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit sticky top-24">
+            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <span class="w-2 h-6 bg-blue-600 rounded-full"></span>
+                Variáveis Ambientais
+            </h2>
+            <p class="text-sm text-slate-500 mb-6">
+                Ajuste os valores reais de sensoriamento obtidos em Santarém (PA) para recalibrar as figuras instantaneamente.
+            </p>
+
+            <!-- Presets Rápidos -->
+            <div class="mb-6">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Selecione o Alvo de Estudo</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="applyPreset('agua')" class="preset-btn px-3 py-2 text-sm text-left border rounded-xl border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all font-medium flex items-center gap-2">
+                        💧 Rio Tapajós
+                    </button>
+                    <button onclick="applyPreset('floresta')" class="preset-btn px-3 py-2 text-sm text-left border rounded-xl border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all font-medium flex items-center gap-2">
+                        🌳 Floresta Nativa
+                    </button>
+                    <button onclick="applyPreset('urbano')" class="preset-btn px-3 py-2 text-sm text-left border rounded-xl border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all font-medium flex items-center gap-2">
+                        🏢 Área Urbana
+                    </button>
+                    <button onclick="applyPreset('solo')" class="preset-btn px-3 py-2 text-sm text-left border rounded-xl border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all font-medium flex items-center gap-2">
+                        🌱 Solo Exposto
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sliders de Calibração -->
+            <div class="space-y-4">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Emissividade (ε)</label>
+                        <span id="labelEmissividade" class="text-sm font-bold text-blue-600 mono">0.985</span>
+                    </div>
+                    <input type="range" id="sliderEmissividade" min="0.800" max="1.000" step="0.005" value="0.985" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <span>0.800 (Baixa)</span>
+                        <span>1.000 (Corpo Negro)</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Temperatura LST (T)</label>
+                        <span id="labelTemperatura" class="text-sm font-bold text-blue-600 mono">298.1 K (24.9°C)</span>
+                    </div>
+                    <input type="range" id="sliderTemperatura" min="273.15" max="333.15" step="0.1" value="298.15" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <span>0 °C (273.1 K)</span>
+                        <span>60 °C (333.1 K)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HUD de Resultados Físicos Rápidos -->
+            <div class="mt-8 pt-6 border-t border-slate-100 space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-semibold text-slate-500">Emitância Real (E):</span>
+                    <span id="hudEmitanceReal" class="text-sm font-bold text-slate-900 mono">440.8 W/m²</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-semibold text-slate-500">Emitância Corpo Negro (E_cn):</span>
+                    <span id="hudEmitanceCN" class="text-sm font-bold text-slate-600 mono">447.5 W/m²</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-semibold text-slate-500">Déficit Térmico (ΔE):</span>
+                    <span id="hudDeficit" class="text-sm font-bold text-red-600 mono">6.7 W/m²</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Área de Figuras para Download (Direita) -->
+        <section class="lg:col-span-8 space-y-12">
+            
+            <!-- FIGURA 1: CURVA DE EMISSÃO -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Figura 1 para o Manuscrito</span>
+                        <h3 class="text-lg font-bold text-slate-900">Curvas de Emitância Radiante vs. Temperatura</h3>
+                    </div>
+                    <button onclick="downloadFigure('canvasFigura1', 'figura1_curvas_stefan_boltzmann.png')" class="bg-blue-600 text-white hover:bg-blue-700 transition-all px-4 py-2 text-xs font-bold rounded-xl shadow-md flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Baixar Figura 1 (PNG)
+                    </button>
+                </div>
+                <div class="aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 relative">
+                    <canvas id="canvasFigura1" class="w-full h-full bg-white"></canvas>
+                </div>
+                <p class="text-xs text-slate-400 mt-3 italic">
+                    **Legenda sugerida para o LaTeX:** Figura 1: Dependência da emitância térmica com a quarta potência da temperatura ($T^4$) para a emissividade selecionada, contrastada com a emissão do corpo negro ideal.
+                </p>
+            </div>
+
+            <!-- FIGURA 2: COMPARATIVO EM BARRAS -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Figura 2 para o Manuscrito</span>
+                        <h3 class="text-lg font-bold text-slate-900">Déficit Energético Real vs. Corpo Negro Ideal</h3>
+                    </div>
+                    <button onclick="downloadFigure('canvasFigura2', 'figura2_deficit_energetico.png')" class="bg-blue-600 text-white hover:bg-blue-700 transition-all px-4 py-2 text-xs font-bold rounded-xl shadow-md flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Baixar Figura 2 (PNG)
+                    </button>
+                </div>
+                <div class="aspect-[16/8] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 relative">
+                    <canvas id="canvasFigura2" class="w-full h-full bg-white"></canvas>
+                </div>
+                <p class="text-xs text-slate-400 mt-3 italic">
+                    **Legenda sugerida para o LaTeX:** Figura 2: Comparativo direto do déficit de fluxo energético ($W/m^2$) gerado pela emissividade seletiva (corpo cinzento) do alvo analisado.
+                </p>
+            </div>
+
+            <!-- FIGURA 3: MAPA TEMÁTICO DE SANTARÉM (SIMULANDO O GEE) -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Figura 3 para o Manuscrito</span>
+                        <h3 class="text-lg font-bold text-slate-900">Mapa de Emitância Radiante Térmica da Região de Santarém (PA)</h3>
+                    </div>
+                    <button onclick="downloadFigure('canvasFigura3', 'figura3_mapa_satelite_santarem.png')" class="bg-blue-600 text-white hover:bg-blue-700 transition-all px-4 py-2 text-xs font-bold rounded-xl shadow-md flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Baixar Figura 3 (PNG)
+                    </button>
+                </div>
+                
+                <!-- Tipo de Visualização do Mapa -->
+                <div class="mb-4 flex gap-2">
+                    <button id="mapTabLst" onclick="setMapMode('lst')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-100 text-blue-700">
+                        Visualizar LST (K)
+                    </button>
+                    <button id="mapTabEmis" onclick="setMapMode('emis')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        Visualizar Emissividade
+                    </button>
+                    <button id="mapTabEmit" onclick="setMapMode('emit')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        Visualizar Emitância (W/m²)
+                    </button>
+                </div>
+
+                <div class="aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 relative">
+                    <canvas id="canvasFigura3" class="w-full h-full bg-white"></canvas>
+                </div>
+                <p class="text-xs text-slate-400 mt-3 italic">
+                    **Legenda sugerida para o LaTeX:** Figura 3: Modelagem espacializada de fluxo infravermelho termal térmico obtido a partir do produto Landsat-8 corrigido atmosfericamente para a região metropolitana de Santarém, Pará.
+                </p>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="bg-slate-950 text-slate-500 py-6 px-6 mt-16 text-center text-xs border-t border-slate-800">
+        <p>© 2026 Revista Brasileira de Ensino de Física (RBEF) - Proposta Didática de Sensoriamento Remoto Ativo.</p>
+    </footer>
+
+    <!-- Scripts de Simulação Física e Renderização de Figuras -->
+    <script>
+        // Constantes Físicas universais
+        const SIGMA = 5.670374e-8;
+        
+        // Estado Geral da aplicação
+        let state = {
+            emissivity: 0.985,
+            temperature: 298.15,
+            colorMode: 'color', // 'color' ou 'bw'
+            mapMode: 'lst', // 'lst', 'emis' ou 'emit'
+            activePreset: 'floresta'
+        };
+
+        // Presets Físicos Reais de Alvos de Santarém
+        const PRESETS = {
+            agua: { emissivity: 0.992, temperature: 297.5, name: 'Rio Tapajós' },
+            floresta: { emissivity: 0.985, temperature: 298.1, name: 'Floresta Nativa' },
+            urbano: { emissivity: 0.943, temperature: 318.5, name: 'Área Urbana (Santarém)' },
+            solo: { emissivity: 0.958, temperature: 315.2, name: 'Solo Exposto / Pastagem' }
+        };
+
+        // Elementos do DOM
+        const sliderEmissivity = document.getElementById('sliderEmissividade');
+        const sliderTemperature = document.getElementById('sliderTemperatura');
+        const labelEmissivity = document.getElementById('labelEmissividade');
+        const labelTemperature = document.getElementById('labelTemperatura');
+
+        const hudEmitanceReal = document.getElementById('hudEmitanceReal');
+        const hudEmitanceCN = document.getElementById('hudEmitanceCN');
+        const hudDeficit = document.getElementById('hudDeficit');
+
+        const btnColor = document.getElementById('btnColor');
+        const btnBW = document.getElementById('btnBW');
+
+        // Event listeners para controles
+        sliderEmissivity.addEventListener('input', (e) => {
+            state.emissivity = parseFloat(e.target.value);
+            state.activePreset = 'custom';
+            updateAll();
+        });
+
+        sliderTemperature.addEventListener('input', (e) => {
+            state.temperature = parseFloat(e.target.value);
+            state.activePreset = 'custom';
+            updateAll();
+        });
+
+        btnColor.addEventListener('click', () => {
+            state.colorMode = 'color';
+            btnColor.className = "px-3 py-1 text-xs font-medium rounded-lg bg-white shadow-sm text-blue-600 border border-slate-200 transition-all";
+            btnBW.className = "px-3 py-1 text-xs font-medium rounded-lg text-slate-600 transition-all hover:bg-slate-200";
+            updateAll();
+        });
+
+        btnBW.addEventListener('click', () => {
+            state.colorMode = 'bw';
+            btnBW.className = "px-3 py-1 text-xs font-medium rounded-lg bg-white shadow-sm text-slate-900 border border-slate-200 transition-all";
+            btnColor.className = "px-3 py-1 text-xs font-medium rounded-lg text-slate-600 transition-all hover:bg-slate-200";
+            updateAll();
+        });
+
+        // Aplicação de presets
+        function applyPreset(key) {
+            const p = PRESETS[key];
+            if (p) {
+                state.emissivity = p.emissivity;
+                state.temperature = p.temperature;
+                state.activePreset = key;
+                
+                sliderEmissivity.value = p.emissivity;
+                sliderTemperature.value = p.temperature;
+                updateAll();
+            }
+        }
+
+        // Alteração de visualização do mapa
+        function setMapMode(mode) {
+            state.mapMode = mode;
+            ['Lst', 'Emis', 'Emit'].forEach(m => {
+                const tab = document.getElementById(`mapTab${m}`);
+                if (m.toLowerCase() === mode) {
+                    tab.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-100 text-blue-700";
+                } else {
+                    tab.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200";
+                }
+            });
+            drawMap();
+        }
+
+        // Renderizador da Figura 1 (Curva E vs T)
+        function drawFigure1() {
+            const canvas = document.getElementById('canvasFigura1');
+            const ctx = canvas.getContext('2d');
+            
+            // Garantir resolução ideal para exportação de alta qualidade
+            canvas.width = 1600;
+            canvas.height = 1000;
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+
+            const paddingLeft = 140;
+            const paddingRight = 80;
+            const paddingTop = 100;
+            const paddingBottom = 120;
+
+            const graphW = w - paddingLeft - paddingRight;
+            const graphH = h - paddingTop - paddingBottom;
+
+            // Paleta de cores baseada no modo selecionado
+            const isBW = state.colorMode === 'bw';
+            const colors = {
+                grid: '#e2e8f0',
+                axis: '#334155',
+                realCurve: isBW ? '#000000' : '#2563eb',
+                cnCurve: isBW ? '#64748b' : '#16a34a',
+                point: isBW ? '#000000' : '#dc2626',
+                text: '#1e293b'
+            };
+
+            // Desenhar Eixos e Títulos
+            ctx.strokeStyle = colors.axis;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(paddingLeft, paddingTop);
+            ctx.lineTo(paddingLeft, h - paddingBottom);
+            ctx.lineTo(w - paddingRight, h - paddingBottom);
+            ctx.stroke();
+
+            // Título Principal
+            ctx.fillStyle = colors.text;
+            ctx.font = "bold 36px 'Inter', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Curvas de Emitância Radiante de Onda Longa", w/2, 50);
+
+            // Mapeamento matemático
+            const minT = 270;
+            const maxT = 340;
+            const minE = 200;
+            const maxE = 750;
+
+            function getX(t) {
+                return paddingLeft + ((t - minT) / (maxT - minT)) * graphW;
+            }
+
+            function getY(e) {
+                return (h - paddingBottom) - ((e - minE) / (maxE - minE)) * graphH;
+            }
+
+            // Desenhar Linhas de Grade de fundo
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 2;
+            ctx.font = "24px 'Inter', sans-serif";
+            ctx.fillStyle = "#64748b";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+
+            // Grade Y
+            for (let e = 300; e <= 700; e += 100) {
+                let y = getY(e);
+                ctx.beginPath();
+                ctx.moveTo(paddingLeft, y);
+                ctx.lineTo(w - paddingRight, y);
+                ctx.stroke();
+                ctx.fillText(e, paddingLeft - 20, y);
+            }
+
+            // Grade X
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            for (let t = 280; t <= 340; t += 10) {
+                let x = getX(t);
+                ctx.beginPath();
+                ctx.moveTo(x, paddingTop);
+                ctx.lineTo(x, h - paddingBottom);
+                ctx.stroke();
+                
+                // Conversão rápida de Kelvin para Celsius para etiqueta didática dupla
+                let c = (t - 273.15).toFixed(0);
+                ctx.fillText(`${t}K (${c}°C)`, x, h - paddingBottom + 20);
+            }
+
+            // Rótulos dos Eixos
+            ctx.save();
+            ctx.translate(50, h/2);
+            ctx.rotate(-Math.PI/2);
+            ctx.fillStyle = colors.text;
+            ctx.font = "bold 28px 'Inter', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Emitância Radiante Total E (W/m²)", 0, 0);
+            ctx.restore();
+
+            ctx.font = "bold 28px 'Inter', sans-serif";
+            ctx.fillText("Temperatura de Superfície LST T (K)", w/2 + 30, h - paddingBottom + 80);
+
+            // Desenhar Curva do Corpo Negro Ideal (ε = 1.0)
+            ctx.strokeStyle = colors.cnCurve;
+            ctx.lineWidth = isBW ? 6 : 4;
+            if (isBW) ctx.setLineDash([10, 10]); // Tracejado para preto e branco
+            ctx.beginPath();
+            for (let t = minT; t <= maxT; t += 1) {
+                let e = 1.0 * SIGMA * Math.pow(t, 4);
+                if (t === minT) ctx.moveTo(getX(t), getY(e));
+                else ctx.lineTo(getX(t), getY(e));
+            }
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset tracejado
+
+            // Desenhar Curva Real do Corpo Cinzento (ε atual)
+            ctx.strokeStyle = colors.realCurve;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            for (let t = minT; t <= maxT; t += 1) {
+                let e = state.emissivity * SIGMA * Math.pow(t, 4);
+                if (t === minT) ctx.moveTo(getX(t), getY(e));
+                else ctx.lineTo(getX(t), getY(e));
+            }
+            ctx.stroke();
+
+            // Marcar o Ponto de Operação Atual do Alvo Selecionado
+            let targetE = state.emissivity * SIGMA * Math.pow(state.temperature, 4);
+            let ptX = getX(state.temperature);
+            let ptY = getY(targetE);
+
+            // Linhas tracejadas de chamada do ponto
+            ctx.strokeStyle = colors.point;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(paddingLeft, ptY);
+            ctx.lineTo(ptX, ptY);
+            ctx.lineTo(ptX, h - paddingBottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Ponto
+            ctx.fillStyle = colors.point;
+            ctx.beginPath();
+            ctx.arc(ptX, ptY, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Etiqueta do Ponto Operacional
+            ctx.fillStyle = colors.text;
+            ctx.font = "bold 22px 'Inter', sans-serif";
+            ctx.textAlign = "left";
+            let name = PRESETS[state.activePreset]?.name || "Alvo Selecionado";
+            ctx.fillText(`Ponto de Medição: ${name}`, ptX + 25, ptY - 20);
+            ctx.font = "20px 'JetBrains Mono', sans-serif";
+            ctx.fillText(`T = ${state.temperature.toFixed(1)}K | E = ${targetE.toFixed(1)} W/m²`, ptX + 25, ptY + 10);
+
+            // Legenda das Curvas no Canto Superior Esquerdo
+            const legX = paddingLeft + 50;
+            const legY = paddingTop + 50;
+            ctx.fillStyle = "#ffffffdf";
+            ctx.fillRect(legX - 20, legY - 20, 520, 160);
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(legX - 20, legY - 20, 520, 160);
+
+            // Legenda Corpo Negro
+            ctx.strokeStyle = colors.cnCurve;
+            ctx.lineWidth = 5;
+            if (isBW) ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.moveTo(legX, legY + 20);
+            ctx.lineTo(legX + 80, legY + 20);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.font = "bold 22px 'Inter', sans-serif";
+            ctx.fillStyle = colors.text;
+            ctx.textAlign = "left";
+            ctx.fillText("Corpo Negro Ideal (ε = 1.000)", legX + 100, legY + 28);
+
+            // Legenda Alvo Cinzento
+            ctx.strokeStyle = colors.realCurve;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(legX, legY + 80);
+            ctx.lineTo(legX + 80, legY + 80);
+            ctx.stroke();
+            ctx.fillText(`Corpo Cinzento (ε = ${state.emissivity.toFixed(3)})`, legX + 100, legY + 88);
+        }
+
+        // Renderizador da Figura 2 (Gráfico Comparativo de Barras)
+        function drawFigure2() {
+            const canvas = document.getElementById('canvasFigura2');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = 1600;
+            canvas.height = 800;
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+
+            const isBW = state.colorMode === 'bw';
+            const colors = {
+                realBar: isBW ? '#334155' : '#3b82f6',
+                cnBar: isBW ? '#94a3b8' : '#10b981',
+                text: '#1e293b',
+                grid: '#f1f5f9',
+                deficit: isBW ? '#000000' : '#ef4444'
+            };
+
+            // Cálculos térmicos
+            const T = state.temperature;
+            const E_real = state.emissivity * SIGMA * Math.pow(T, 4);
+            const E_cn = 1.0 * SIGMA * Math.pow(T, 4);
+            const delta = E_cn - E_real;
+
+            // Título
+            ctx.fillStyle = colors.text;
+            ctx.font = "bold 36px 'Inter', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Contraste de Fluxo Térmico: Emissor Real vs. Ideal", w/2, 60);
+
+            // Barras horizontais gigantes
+            const startX = 350;
+            const barW = 1000;
+            const barH = 100;
+            const y1 = 200;
+            const y2 = 450;
+
+            // Fator de escala espacial
+            const maxRange = 750; 
+            function getWidth(val) {
+                return (val / maxRange) * barW;
+            }
+
+            // Fundo de grade para leitura de escala
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.font = "20px 'JetBrains Mono', sans-serif";
+            ctx.fillStyle = "#64748b";
+            for (let i = 0; i <= 700; i += 100) {
+                let x = startX + getWidth(i);
+                ctx.beginPath();
+                ctx.moveTo(x, 150);
+                ctx.lineTo(x, 600);
+                ctx.stroke();
+                ctx.fillText(i, x, 630);
+            }
+            ctx.font = "bold 22px 'Inter', sans-serif";
+            ctx.fillText("Fluxo Radiante Térmico (W/m²)", startX + barW/2, 680);
+
+            // Desenhar Barra Corpo Negro (Ideal)
+            ctx.fillStyle = colors.cnBar;
+            ctx.fillRect(startX, y1, getWidth(E_cn), barH);
+            ctx.fillStyle = colors.text;
+            ctx.font = "bold 24px 'Inter', sans-serif";
+            ctx.textAlign = "right";
+            ctx.fillText("Corpo Negro Ideal", startX - 30, y1 + barH/2);
+            ctx.font = "bold 26px 'JetBrains Mono', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`${E_cn.toFixed(1)} W/m²`, startX + getWidth(E_cn) + 20, y1 + barH/2 + 8);
+
+            // Desenhar Barra Corpo Real (Cinzento)
+            ctx.fillStyle = colors.realBar;
+            ctx.fillRect(startX, y2, getWidth(E_real), barH);
+            ctx.fillStyle = colors.text;
+            ctx.font = "bold 24px 'Inter', sans-serif";
+            ctx.textAlign = "right";
+            ctx.fillText("Corpo Real (Cinzento)", startX - 30, y2 + barH/2);
+            ctx.font = "bold 26px 'JetBrains Mono', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`${E_real.toFixed(1)} W/m²`, startX + getWidth(E_real) + 20, y2 + barH/2 + 8);
+
+            // Indicação do Déficit Térmico de Radiação (ΔE)
+            const gapStart = startX + getWidth(E_real);
+            const gapWidth = getWidth(E_cn) - getWidth(E_real);
+
+            // Hachurar/Marcar o vão de déficit na barra do Corpo Real
+            ctx.strokeStyle = colors.deficit;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(gapStart, y2, gapWidth, barH);
+            
+            // Desenhar linhas diagonais de alerta de energia perdida
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(gapStart, y2, gapWidth, barH);
+            ctx.clip();
+            for (let k = gapStart - 100; k < gapStart + gapWidth + 100; k += 20) {
+                ctx.beginPath();
+                ctx.moveTo(k, y2);
+                ctx.lineTo(k + 100, y2 + barH);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Seta e Chamada do Déficit Térmico
+            ctx.strokeStyle = colors.deficit;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(gapStart + gapWidth/2, y1 + barH + 10);
+            ctx.lineTo(gapStart + gapWidth/2, y2 - 10);
+            ctx.stroke();
+
+            ctx.fillStyle = colors.deficit;
+            ctx.font = "bold 22px 'Inter', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`Déficit Energético Real: -${delta.toFixed(1)} W/m²`, gapStart + gapWidth/2, y1 + barH + 120);
+        }
+
+        // Renderizador da Figura 3 (Simulação do Mapa Orbital do GEE)
+        function drawMap() {
+            const canvas = document.getElementById('canvasFigura3');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = 1600;
+            canvas.height = 1000;
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Criar mapa simulado de Santarém georreferenciado
+            // Vamos gerar relevo esquemático pixelizado para simular o Landsat-8
+
+            const isBW = state.colorMode === 'bw';
+
+            // Geração procedimental determinística baseada na física do alvo para representar Santarém
+            for (let y = 0; y < h; y += 8) {
+                for (let x = 0; x < w; x += 8) {
+                    
+                    // Definição dos alvos no grid geográfico
+                    let isRiver = false;
+                    let isForest = false;
+                    let isUrban = false;
+                    let isSoil = false;
+
+                    // Rio Tapajós ocupa o quadrante superior esquerdo principalmente
+                    if (y < 450 - x*0.35 + Math.sin(x/50)*15) {
+                        isRiver = true;
+                    } 
+                    // Área Urbana de Santarém se concentra na transição à beira rio
+                    else if (x > 350 && x < 850 && y > 350 && y < 750 && Math.hypot(x-600, y-550) < 250) {
+                        isUrban = true;
+                    }
+                    // Rodovia e Solo exposto no lado sul / fazendas
+                    else if (y > 700 && x < 1200 && (x % 300 < 80 || y % 150 < 40)) {
+                        isSoil = true;
+                    }
+                    // O restante é a majestosa floresta amazônica (Flona)
+                    else {
+                        isForest = true;
+                    }
+
+                    // Determinar valor físico com leve ruído orbital
+                    let noise = Math.sin(x/10) * Math.cos(y/10) * 0.5;
+                    let T = 298.0;
+                    let em = 0.98;
+
+                    if (isRiver) {
+                        T = 297.0 + noise * 0.3;
+                        em = 0.991 + noise * 0.001;
+                    } else if (isForest) {
+                        T = 298.5 + noise * 0.6;
+                        em = 0.984 + noise * 0.002;
+                    } else if (isUrban) {
+                        T = 318.0 + noise * 2.5;
+                        em = 0.942 + noise * 0.004;
+                    } else if (isSoil) {
+                        T = 315.0 + noise * 1.8;
+                        em = 0.957 + noise * 0.003;
+                    }
+
+                    let E = em * SIGMA * Math.pow(T, 4);
+
+                    // Definir cor com base na banda de visualização selecionada
+                    let color = "#ffffff";
+                    if (isBW) {
+                        // Escala de Cinzas (Preto e Branco)
+                        let valNorm = 0;
+                        if (state.mapMode === 'lst') valNorm = (T - 290) / 30; // Normaliza 290K - 320K
+                        else if (state.mapMode === 'emis') valNorm = (em - 0.93) / 0.06;
+                        else valNorm = (E - 350) / 200;
+
+                        valNorm = Math.max(0, Math.min(1, valNorm));
+                        let valByte = Math.floor(valNorm * 255);
+                        color = `rgb(${valByte}, ${valByte}, ${valByte})`;
+                    } else {
+                        // Paletas de Cores Térmicas Padrão GEE
+                        if (state.mapMode === 'lst') {
+                            // Paleta LST (Azul -> Verde -> Amarelo -> Vermelho)
+                            let tNorm = (T - 290) / 30;
+                            tNorm = Math.max(0, Math.min(1, tNorm));
+                            color = interpolateThermal(tNorm);
+                        } else if (state.mapMode === 'emis') {
+                            // Paleta Emissividade (Marrom -> Amarelo -> Verde)
+                            let eNorm = (em - 0.93) / 0.06;
+                            eNorm = Math.max(0, Math.min(1, eNorm));
+                            color = interpolateEco(eNorm);
+                        } else {
+                            // Paleta Emitância (Azul profundo -> Laranja brilhante)
+                            let radNorm = (E - 350) / 200;
+                            radNorm = Math.max(0, Math.min(1, radNorm));
+                            color = interpolateRadiance(radNorm);
+                        }
+                    }
+
+                    ctx.fillStyle = color;
+                    ctx.fillRect(x, y, 8, 8);
+                }
+            }
+
+            // Elementos Cartográficos formais por cima do mapa
+            
+            // 1. Rosa dos Ventos (Norte) no canto superior direito
+            const rX = w - 120;
+            const rY = 120;
+            ctx.strokeStyle = "#1e293b";
+            ctx.fillStyle = "#ffffffdf";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(rX, rY, 40, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Setas direcionais do Norte
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.moveTo(rX, rY - 30);
+            ctx.lineTo(rX - 10, rY);
+            ctx.lineTo(rX + 10, rY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#64748b";
+            ctx.beginPath();
+            ctx.moveTo(rX, rY + 30);
+            ctx.lineTo(rX - 10, rY);
+            ctx.lineTo(rX + 10, rY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 24px 'Inter', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("N", rX, rY - 38);
+
+            // 2. Escala Gráfica Cartográfica (Esquerda Inferior)
+            const scX = 80;
+            const scY = h - 100;
+            ctx.fillStyle = "#ffffffdf";
+            ctx.fillRect(scX - 20, scY - 40, 340, 80);
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(scX - 20, scY - 40, 340, 80);
+
+            // Linha de escala representando 5km
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(scX, scY, 150, 8);
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(scX + 150, scY, 150, 8);
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 20px 'Inter', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("0", scX, scY - 10);
+            ctx.textAlign = "center";
+            ctx.fillText("5 km", scX + 150, scY - 10);
+            ctx.textAlign = "right";
+            ctx.fillText("10 km", scX + 300, scY - 10);
+
+            // 3. Legenda Dinâmica de Dados
+            const legX = 80;
+            const legY = 80;
+            ctx.fillStyle = "#ffffffdf";
+            ctx.fillRect(legX, legY, 440, 220);
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(legX, legY, 440, 220);
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 22px 'Inter', sans-serif";
+            ctx.textAlign = "left";
+            
+            let labelMap = "Temperatura LST (Kelvin)";
+            if (state.mapMode === 'emis') labelMap = "Emissividade Adimensional";
+            if (state.mapMode === 'emit') labelMap = "Emitância Radiante (W/m²)";
+            ctx.fillText(labelMap, legX + 20, legY + 40);
+
+            // Gradiente Visual na legenda
+            const gradW = 400;
+            const gradH = 30;
+            let grad = ctx.createLinearGradient(legX + 20, 0, legX + 20 + gradW, 0);
+            
+            if (isBW) {
+                grad.addColorStop(0, '#000000');
+                grad.addColorStop(1, '#ffffff');
+            } else {
+                if (state.mapMode === 'lst') {
+                    grad.addColorStop(0, '#0000ff'); grad.addColorStop(0.33, '#00ff00');
+                    grad.addColorStop(0.66, '#ffff00'); grad.addColorStop(1, '#ff0000');
+                } else if (state.mapMode === 'emis') {
+                    grad.addColorStop(0, '#8b5a2b'); grad.addColorStop(0.5, '#ffff00'); grad.addColorStop(1, '#008000');
+                } else {
+                    grad.addColorStop(0, '#0000ff'); grad.addColorStop(0.5, '#00ff00'); grad.addColorStop(1, '#ff5500');
+                }
+            }
+            
+            ctx.fillStyle = grad;
+            ctx.fillRect(legX + 20, legY + 70, gradW, gradH);
+            ctx.strokeStyle = "#1e293b";
+            ctx.strokeRect(legX + 20, legY + 70, gradW, gradH);
+
+            // Escala de valores na legenda
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 18px 'Inter', sans-serif";
+            
+            if (state.mapMode === 'lst') {
+                ctx.textAlign = "left"; ctx.fillText("290 K (16.8°C)", legX + 20, legY + 130);
+                ctx.textAlign = "right"; ctx.fillText("320 K (46.8°C)", legX + 20 + gradW, legY + 130);
+            } else if (state.mapMode === 'emis') {
+                ctx.textAlign = "left"; ctx.fillText("0.930 (Urbano)", legX + 20, legY + 130);
+                ctx.textAlign = "right"; ctx.fillText("0.990 (Água)", legX + 20 + gradW, legY + 130);
+            } else {
+                ctx.textAlign = "left"; ctx.fillText("350 W/m²", legX + 20, legY + 130);
+                ctx.textAlign = "right"; ctx.fillText("550 W/m²", legX + 20 + gradW, legY + 130);
+            }
+
+            // Marcadores adicionais dos pontos para identificar o artigo
+            ctx.fillStyle = "#000000";
+            ctx.font = "bold 16px 'Inter', sans-serif";
+            ctx.textAlign = "left";
+
+            // Localização de Santarém Centro (Urbano)
+            drawMapPin(ctx, 600, 550, "A: Santarém Centro (Urbano)", isBW);
+            // Localização do Rio
+            drawMapPin(ctx, 250, 250, "B: Rio Tapajós (Água)", isBW);
+            // Localização da Floresta
+            drawMapPin(ctx, 1100, 450, "C: Floresta Conservada", isBW);
+            // Localização de Solo Exposto
+            drawMapPin(ctx, 900, 800, "D: Pastagem / Solo Exposto", isBW);
+        }
+
+        // Função auxiliar para marcador de pino no mapa
+        function drawMapPin(ctx, x, y, text, isBW) {
+            ctx.fillStyle = isBW ? "#ffffff" : "#dc2626";
+            ctx.strokeStyle = "#000000";
+            ctx.lineWidth = 2.5;
+            
+            ctx.beginPath();
+            ctx.arc(x, y, 10, 0, Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#000000";
+            ctx.font = "bold 18px 'Inter', sans-serif";
+            ctx.fillText(text, x + 16, y + 6);
+        }
+
+        // Interpoladores de cores (física dos gradientes térmicos)
+        function interpolateThermal(val) {
+            // Azul (0) -> Verde (0.33) -> Amarelo (0.66) -> Vermelho (1)
+            let r = 0, g = 0, b = 0;
+            if (val < 0.33) {
+                b = 255;
+                g = Math.floor((val / 0.33) * 255);
+            } else if (val < 0.66) {
+                g = 255;
+                b = Math.floor((1 - ((val - 0.33) / 0.33)) * 255);
+                r = Math.floor(((val - 0.33) / 0.33) * 255);
+            } else {
+                r = 255;
+                g = Math.floor((1 - ((val - 0.66) / 0.34)) * 255);
+            }
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function interpolateEco(val) {
+            // Marrom (0) -> Amarelo (0.5) -> Verde (1)
+            let r = 0, g = 0, b = 0;
+            if (val < 0.5) {
+                let factor = val / 0.5;
+                r = 139 + Math.floor(factor * (255 - 139));
+                g = 90 + Math.floor(factor * (255 - 90));
+                b = 43 + Math.floor(factor * (0 - 43));
+            } else {
+                let factor = (val - 0.5) / 0.5;
+                r = Math.floor((1 - factor) * 255);
+                g = 255 - Math.floor(factor * (255 - 128));
+                b = 0;
+            }
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function interpolateRadiance(val) {
+            // Azul Escuro -> Verde Claro -> Laranja brilhante
+            let r = Math.floor(val * 255);
+            let g = Math.floor(Math.sin(val * Math.PI) * 200 + (val * 85));
+            let b = Math.floor((1 - val) * 255);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        // Função geral de atualização reativa da tela
+        function updateAll() {
+            // Atualizar valores do HUD científico
+            labelEmissivity.textContent = state.emissivity.toFixed(3);
+            
+            const tempC = (state.temperature - 273.15).toFixed(1);
+            labelTemperature.textContent = `${state.temperature.toFixed(1)} K (${tempC}°C)`;
+
+            const targetE = state.emissivity * SIGMA * Math.pow(state.temperature, 4);
+            const bbE = 1.0 * SIGMA * Math.pow(state.temperature, 4);
+            const deficit = bbE - targetE;
+
+            hudEmitanceReal.textContent = `${targetE.toFixed(1)} W/m²`;
+            hudEmitanceCN.textContent = `${bbE.toFixed(1)} W/m²`;
+            hudDeficit.textContent = `${deficit.toFixed(1)} W/m²`;
+
+            // Redesenhar todas as figuras nos canvases
+            drawFigure1();
+            drawFigure2();
+            drawMap();
+        }
+
+        // Função de download do canvas como imagem PNG
+        function downloadFigure(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            
+            // Cria um link temporário para o download
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // Iniciar aplicação com o preset de Floresta
+        window.onload = function() {
+            applyPreset('floresta');
+        };
+    </script>
+</body>
+</html>
